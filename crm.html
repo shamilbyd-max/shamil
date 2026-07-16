@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>CRM · Учебный центр</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#F6F7FB; --panel:#FFFFFF; --ink:#1B2430; --ink-soft:#5B6472; --line:#E3E6ED;
+  --accent:#2F6F62; --accent-soft:#E4F0EC;
+  --amber:#C5820A; --amber-soft:#FBF0DC;
+  --blue:#3A5CE0; --blue-soft:#E9EDFF;
+  --coral:#C24A40; --coral-soft:#FBEAE8;
+  --purple:#7C3AED; --purple-soft:#F1EBFE;
+  --gray:#7C8798; --gray-soft:#EEF1F5;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-size:14px;}
+h1,h2,h3{font-family:'Fraunces', serif;margin:0;}
+.mono{font-family:'JetBrains Mono', monospace;}
+.app{display:flex;flex-direction:column;height:100vh;}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap;gap:10px;}
+.header h1{font-size:22px;font-weight:600;color:var(--ink);}
+.header .sub{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+.btn{border:none;border-radius:8px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;}
+.btn:hover{opacity:.85;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-ghost{background:var(--gray-soft);color:var(--ink);}
+.btn-danger{background:var(--coral-soft);color:var(--coral);}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+
+.user-switch{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-soft);background:var(--gray-soft);border-radius:8px;padding:6px 12px;}
+.user-switch strong {color: var(--ink); font-weight:600;}
+
+/* Filters Panel */
+.filters{display:flex;flex-direction:column;gap:12px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);}
+.filters-row{display:flex;flex-wrap:wrap;gap:15px;align-items:center;}
+#searchInput{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;width:220px;font-family:inherit;}
+.filters select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fff;}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font-size:12.5px;cursor:pointer;color:var(--ink-soft);user-select:none;transition:.15s;}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+.toggle{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);cursor:pointer;}
+.toggle input{accent-color:var(--purple);}
+
+/* Multi-select Dropdown */
+.multi-dropdown {position: relative; display: inline-block;}
+.multi-dropdown-btn {border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; background: #fff; cursor: pointer; user-select: none; min-width: 160px; text-align: left; display: flex; justify-content: space-between; align-items: center;}
+.multi-dropdown-btn::after {content: '▼'; font-size: 9px; color: var(--ink-soft); margin-left: 8px;}
+.multi-dropdown-content {display: none; position: absolute; background: #fff; min-width: 200px; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 10; padding: 8px; max-height: 220px; overflow-y: auto;}
+.multi-dropdown.show .multi-dropdown-content {display: block;}
+.multi-dropdown-item {display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; font-size: 13px; border-radius: 4px;}
+.multi-dropdown-item:hover {background: var(--gray-soft);}
+.multi-dropdown-item input {cursor: pointer;}
+
+.filter-group {display: flex; align-items: center; gap: 8px;}
+.filter-label {font-size: 12px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.02em;}
+
+.date-range-block {display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-soft);}
+.date-range-block input {width: 125px; border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; font-family: inherit; font-size: 12.5px;}
+
+/* Body layout */
+.body{display:flex;flex:1;min-height:0;}
+.comments-panel{width:320px;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;flex-shrink:0;}
+.comments-panel .cp-head{padding:16px 18px;border-bottom:1px solid var(--line);position: relative;}
+.comments-panel .cp-head h3{font-size:15px;padding-right:60px;}
+.comments-panel .cp-head .meta{font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.5;}
+.comments-list{flex:1;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px;}
+.comment{background:var(--gray-soft);border-radius:8px;padding:10px 12px;}
+.comment .who{font-size:11.5px;font-weight:600;color:var(--ink-soft);display:flex;justify-content:space-between;}
+.comment .txt{font-size:13px;margin-top:4px;line-height:1.4;}
+.comment-form{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;}
+.comment-form textarea{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit;font-size:13px;resize:none;height:38px;}
+.comments-empty{padding:30px 20px;color:var(--ink-soft);font-size:13px;text-align:center;line-height:1.6;}
+
+.main{flex:1;overflow:auto;padding:18px 24px;display:flex;flex-direction:column;}
+.count-row{font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.report-table th, .report-table td {
+    padding: 10px 6px;
+    text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+}
+/* Компактный вид для таблицы отчетов */
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px; /* Чуть меньше шрифт */
+}
+
+.report-table th, .report-table td {
+    padding: 6px 4px; /* Уменьшаем отступы */
+    text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+/* Увеличиваем размер самого окна */
+.modal-content {
+    max-width: 1000px !important; /* Увеличили с 800px до 1000px */
+    width: 90% !important;
+    margin: 5% auto; /* Центрируем по вертикали и горизонтали */
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto; /* Позволяем ячейкам растягиваться по контенту */
+}
+
+/* Удалите white-space: nowrap для ячеек, где текст длинный */
+.report-table th, .report-table td {
+    padding: 4px 6px;
+    text-align: center;
+    white-space: normal; /* Разрешаем перенос текста, если имя длинное */
+}
+
+/* Найдите контейнер, в котором лежит таблица (например, #reportContent или .modal-body) */
+.modal-body {
+    overflow-x: hidden !important; /* Отключаем горизонтальный скролл */
+}
+
+.report-table th:first-child, .report-table td:first-child {
+    text-align: left;
+    width: 120px; /* Фиксируем ширину колонки статусов */
+}
+.report-table th {
+    background-color: #f8f9fa;
+    color: #555;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.report-table tr:nth-child(even) {
+    background-color: #fdfdfd;
+}
+
+/* Выравнивание имени менеджера по левому краю */
+.report-table td:first-child {
+    text-align: left;
+    font-weight: 500;
+}
+
+.report-table th, .report-table td {
+    white-space: nowrap; /* Запрещает перенос текста внутри ячеек */
+}
+
+/* Table Responsive Container */
+.table-responsive{width:100%;overflow-x:auto;border-radius:var(--radius);box-shadow:0 1px 2px rgba(20,20,40,.04);background:var(--panel);max-height: calc(100vh - 210px);}
+
+table{width:100%;min-width:1200px;border-collapse:collapse;overflow:hidden;}
+thead th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);padding:10px 14px;border-bottom:1px solid var(--line);background:#FBFBFD;}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle;position: relative;}
+tbody tr{cursor:pointer;transition:background .12s;}
+tbody tr:hover{background:var(--gray-soft);}
+tbody tr.selected{background:var(--accent-soft);}
+tbody tr:last-child td{border-bottom:none;}
+.name-cell{font-weight:600;}
+.dup-flag{display:inline-flex;align-items:center;gap:4px;background:var(--purple-soft);color:var(--purple);font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;margin-left:6px;}
+
+/* Actions in Header of comments */
+.cp-actions-wrap {position:absolute;right:16px;top:16px;display:flex;gap:5px;}
+.cp-action-btn {background:none;border:none;font-size:15px;cursor:pointer;opacity:0.6;transition:opacity .15s;padding:4px;}
+.cp-action-btn:hover {opacity:1;}
+.cp-action-btn.delete {color:var(--coral);}
+.cp-action-btn.edit {color:var(--blue);}
+
+.row-delete-btn {background:none;border:none;color:var(--coral);font-size:14px;cursor:pointer;opacity:0;transition:opacity .12s;padding:4px;margin-left:5px;vertical-align:middle;}
+tbody tr:hover .row-delete-btn {opacity:0.6;}
+tbody tr:hover .row-delete-btn:hover {opacity:1;}
+
+@media (max-width: 1024px) {
+  .row-delete-btn {opacity: 0.8 !important;}
+}
+
+/* Status funnel dots */
+.funnel{display:flex;align-items:center;gap:3px;}
+.funnel .dot{width:8px;height:8px;border-radius:50%;background:var(--line);}
+.funnel .dot.filled{background:var(--dotcolor,var(--accent));}
+.status-label{font-size:11.5px;font-weight:600;margin-left:8px;padding:2px 8px;border-radius:999px;white-space:nowrap;}
+
+.status-select{border:none;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;font-family:inherit;cursor:pointer;}
+.status-cell{display:flex;flex-direction:column;gap:5px;align-items:flex-start;}
+
+.processed-date{font-size:12.5px;color:var(--ink-soft);}
+.processed-date .rel{font-size:11px;color:var(--ink-soft);opacity:.8;display:block;}
+
+.callback-input{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-family:inherit;font-size:12.5px;color:var(--ink);width: 150px;}
+.callback-input.overdue{border-color:var(--coral) !important;background-color:var(--coral-soft) !important;color:var(--coral) !important;font-weight:600;}
+.callback-input.today{border-color:var(--amber) !important;background-color:var(--amber-soft) !important;color:var(--amber) !important;font-weight:600;}
+tr.row-overdue{background:#FDF4F3;}
+
+.plain-select{border:1px solid transparent;border-radius:7px;padding:6px 7px;font-family:inherit;font-size:12.5px;color:var(--ink);width:100%;background:transparent;cursor:pointer;}
+.plain-select:hover,.plain-select:focus{border-color:var(--line);background:#fff;}
+.product-tag{display:inline-block;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-top:3px;}
+
+.empty-state{padding:60px 20px;text-align:center;color:var(--ink-soft);}
+.empty-state h3{font-size:17px;color:var(--ink);margin-bottom:6px;}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(20,25,35,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+.overlay.show{display:flex;}
+.modal{background:#fff;border-radius:14px;padding:26px;width:440px;max-height:88vh;overflow-y:auto;}
+.modal.wide-modal{width:90%; max-width: 1200px;}
+.modal h2{font-size:19px;margin-bottom:4px;}
+.modal .modal-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:18px;}
+.field{margin-bottom:13px;}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13.5px;}
+.field-row{display:flex;gap:10px;}
+.field-row .field{flex:1;}
+.modal-actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end;}
+.dup-warning{background:var(--purple-soft);color:var(--purple);border-radius:8px;padding:10px 12px;font-size:12.5px;margin-bottom:14px;line-height:1.5;}
+
+.loading-note{font-size:12.5px;color:var(--ink-soft);padding:8px 24px;}
+
+/* Settings */
+.settings-h3{font-size:14px;margin:20px 0 8px;font-weight:700;color:var(--ink);font-family:inherit;border-top:1px solid var(--line);padding-top:16px;}
+.settings-h3:first-of-type{border-top:none;padding-top:0;margin-top:2px;}
+.admin-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-height:140px;overflow-y:auto;}
+.admin-row{display:flex;align-items:center;justify-content:space-between;background:var(--gray-soft);border-radius:8px;padding:7px 10px;font-size:12.5px;}
+.admin-row .remove-x{cursor:pointer;color:var(--coral);font-weight:700;background:none;border:none;font-size:14px;padding:2px 6px;}
+.admin-add-row{margin-top:2px;}
+.status-dot-inline{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;}
+
+/* Auth Lock Screen */
+.auth-overlay {position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.auth-modal {background:#fff;border-radius:14px;padding:32px;width:380px;box-shadow: 0 10px 25px rgba(0,0,0,0.08);border: 1px solid var(--line);}
+/* Убираем жесткую фиксацию, чтобы таблица была гибкой */
+table { 
+  width: 100%; 
+  border-collapse: collapse; 
+  table-layout: auto; 
+}
+
+/* Сбрасываем лишние ограничения с ячеек */
+tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  vertical-align: middle;
+  white-space: normal; /* Разрешаем перенос текста, чтобы он не наезжал на соседние ячейки */
+  word-wrap: break-word;
+}
+
+/* Фиксируем ширину только там, где это критично */
+/* Используем min-width, чтобы столбцы не сжимались до нуля */
+tbody td:nth-child(1) { min-width: 100px; } 
+tbody td:nth-child(6) { min-width: 130px; } 
+tbody td:nth-child(7) { min-width: 130px; } 
+tbody td:nth-child(4) { min-width: 120px; } /* Родитель */
+tbody td:nth-child(5) { min-width: 110px; } /* Телефон */
+tbody td:nth-child(8) { min-width: 140px; } /* Статус */
+
+/* Контейнер статуса */
+.status-cell-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>CRM отдела продаж</h1>
+      <div class="sub">Учебный центр · заявки, статусы, комментарии</div>
+    </div>
+    <div class="header-right">
+      <div class="user-switch">
+        <span>Сотрудник:</span>
+        <strong id="currentUserName">—</strong>
+        <button class="btn btn-ghost" id="logoutBtn" style="padding: 4px 8px; font-size: 11px; margin-left: 5px;">Выйти</button>
+      </div>
+      <button class="btn btn-ghost" id="settingsBtn" style="display:none;">⚙ Настройки</button>
+      <button class="btn btn-ghost" id="managerReportBtn">📊 Отчет</button>
+      <button class="btn btn-ghost" id="exportBtn">📥 Экспорт в Excel</button>
+      <input type="file" id="importFile" style="display:none" accept=".xlsx, .xls">
+      <button class="btn btn-ghost" id="importBtn">📤 Импорт из Excel</button>
+      <button class="btn btn-primary" id="addBtn">+ Новый лид</button>
+      <input type="text" id="searchInput" placeholder="Поиск: имя, телефон, школа...">
+    </div>
+  </div>
+
+  <div class="filters">
+    <!-- Строка базовых текстовых и поисковых полей -->
+    <div class="filters-row">
+ 
+<div class="filter-group">
+  <span class="filter-label">Сортировка:</span>
+  <select id="sortOrder">
+    <option value="new_to_old">Сначала новые</option>
+    <option value="old_to_new">Сначала старые</option>
+  </select>
+</div>
+
+      <!-- Множественные фильтры -->
+      <div class="filter-group">
+        <div class="multi-dropdown" id="ddSchool">
+          <div class="multi-dropdown-btn" id="btnSchool">Школа: все</div>
+          <div class="multi-dropdown-content" id="contentSchool"></div>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="multi-dropdown" id="ddProduct">
+          <div class="multi-dropdown-btn" id="btnProduct">Продукт: все</div>
+          <div class="multi-dropdown-content" id="contentProduct"></div>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="multi-dropdown" id="ddManager">
+          <div class="multi-dropdown-btn" id="btnManager">Менеджер: все</div>
+          <div class="multi-dropdown-content" id="contentManager"></div>
+        </div>
+      </div>
+
+      <!-- Фильтр по дате обработки -->
+      <div class="filter-group">
+        <span class="filter-label">Обработан:</span>
+        <select id="processedDateFilter">
+          <option value="all">За всё время</option>
+          <option value="today">Сегодня</option>
+          <option value="yesterday">Вчера</option>
+          <option value="week">За последние 7 дней</option>
+          <option value="inactive">Давно не обрабатывались (&gt;30дн)</option>
+          <option value="custom">Указать период...</option>
+        </select>
+      </div>
+
+      <div class="date-range-block" id="processedCustomDates" style="display:none;">
+        <input type="date" id="processedMin"> – <input type="date" id="processedMax">
+      </div>
+    </div>
+
+    <!-- Строка возрастных ограничений и фильтров создания -->
+    <div class="filters-row">
+      <div class="date-range-block">Возраст: <input type="number" id="ageMin" placeholder="от"> – <input type="number" id="ageMax" placeholder="до"></div>
+      <div class="date-range-block">Создан: <input type="date" id="createdAtMin"> – <input type="date" id="createdAtMax"></div>
+      <label class="toggle"><input type="checkbox" id="dupOnly"> только дубликаты</label>
+      <label class="toggle"><input type="checkbox" id="callbackDue"> пора перезвонить</label>
+    </div>
+
+    <!-- Строка выбора статусов (мультивыбор по чипсам) -->
+    <div class="filters-row">
+      <span class="filter-label">Статусы:</span>
+      <div id="statusChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="comments-panel">
+      <div class="cp-head">
+        <h3 id="cpTitle">Комментарии</h3>
+        <div class="meta" id="cpMeta">Выберите лида в списке справа, чтобы увидеть историю переписки и оставить заметку.</div>
+      </div>
+      <div class="comments-list" id="commentsList"></div>
+      <div class="comment-form" id="commentForm" style="display:none;">
+        <textarea id="commentInput" placeholder="Добавить комментарий..."></textarea>
+        <button class="btn btn-primary" id="commentSend">Ок</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="count-row" id="countRow"></div>
+      <div class="table-responsive" id="tableWrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Окно авторизации -->
+<div id="loginOverlay" class="auth-overlay">
+  <div class="auth-modal">
+    <h2 style="text-align: center; margin-bottom: 8px;">Вход в CRM</h2>
+    <p class="modal-sub" style="text-align: center; margin-bottom: 24px;">Авторизуйтесь для доступа к системе</p>
+    
+    <div class="field">
+      <label>Выберите сотрудника</label>
+      <select id="loginUserSelect"></select>
+    </div>
+    
+    <div class="field" style="margin-bottom: 20px;">
+      <label>Введите пароль</label>
+      <input type="password" id="loginPassword" placeholder="••••">
+    </div>
+    
+    <div id="loginError" style="color: var(--coral); font-size: 13px; text-align: center; margin-bottom: 16px; display: none; font-weight: 600;">
+      Неверный пароль!
+    </div>
+    
+    <button class="btn btn-primary" id="loginSubmitBtn" style="width: 100%; padding: 11px; font-size: 14px;">Войти</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">Новый лид</h2>
+    <div class="modal-sub">Заполните данные — система сама проверит на дубликаты по телефону и имени. Для нескольких контактов вводите через запятую.</div>
+    <div id="dupWarningBox"></div>
+    <input type="hidden" id="f_lead_id">
+    <div class="field-row">
+      <div class="field"><label>Имя ребёнка</label><input id="f_child" placeholder="Артём Иванов"></div>
+      <div class="field"><label>Возраст</label><input id="f_age" type="number" placeholder="9"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Школа</label><input id="f_school" placeholder="Школа №25"></div>
+      <div class="field"><label>Продукт</label><select id="f_product"></select></div>
+    </div>
+    <div class="field"><label>Имя родителя (родителей)</label><input id="f_parent" placeholder="Ольга Иванова, Игорь Иванов"></div>
+    <div class="field-row">
+      <div class="field"><label>Телефон(ы)</label><input id="f_phone" placeholder="+998901234567, +998919998877"></div>
+      <div class="field"><label>Менеджер</label><select id="f_manager"></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Статус</label><select id="f_status"></select></div>
+      <div class="field"><label>Дата перезвона</label><input id="f_callback" type="date"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelBtn">Отмена</button>
+      <button class="btn btn-primary" id="saveBtn">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="modal wide-modal">
+    <h2>Настройки CRM</h2>
+    <div class="modal-sub">Доступно только супер-админу: управление статусами, продуктами и пользователями.</div>
+
+    <h3 class="settings-h3">Статусы</h3>
+    <div id="statusesAdminList" class="admin-list"></div>
+    <div class="field-row admin-add-row">
+      <div class="field"><label>Название</label><input id="ns_label" placeholder="Например: Ждёт документы"></div>
+      <div class="field"><label>Тип</label><select id="ns_type"><option value="funnel">В воронке</option><option value="final">Финальный</option></select></div>
+      <div class="field"><label>Цвет</label><select id="ns_color"></select></div>
+    </div>
+    <button class="btn btn-ghost" id="addStatusBtn">+ Добавить статус</button>
+
+    <h3 class="settings-h3">Продукты</h3>
+    <div id="productsAdminList" class="admin-list"></div>
+    <div class="field-row admin-add-row">
+      <div class="field"><label>Название продукта</label><input id="np_name" placeholder="Например: Шахматы"></div>
+    </div>
+    <button class="btn btn-ghost" id="addProductBtn">+ Добавить продукт</button>
+
+    <h3 class="settings-h3">Пользователи и пароли</h3>
+    <div id="usersAdminList" class="admin-list" style="max-height: 200px;"></div>
+    <div class="field-row admin-add-row">
+      <div class="field"><label>Имя</label><input id="nu_name" placeholder="Имя Фамилия"></div>
+      <div class="field"><label>Роль</label><select id="nu_role"><option value="manager">Менеджер</option><option value="admin">Супер админ</option></select></div>
+      <div class="field"><label>Новый пароль</label><input id="nu_password" type="text" placeholder="Укажите пароль"></div>
+    </div>
+    <button class="btn btn-ghost" id="addUserBtn">+ Добавить пользователя</button>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="closeSettingsBtn">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="exportOverlay">
+  <div class="modal">
+    <h2>Экспорт данных в Excel</h2>
+    <div class="modal-sub">Настройте параметры выгрузки лидов.</div>
+    
+    <div class="field">
+      <label>Статус</label>
+      <select id="ex_status">
+        <option value="all">Все статусы</option>
+      </select>
+    </div>
+    
+    <div class="field">
+      <label>Период</label>
+      <select id="ex_period">
+        <option value="all">За всё время</option>
+        <option value="today">Сегодня</option>
+        <option value="week">За последние 7 дней</option>
+        <option value="custom">Указать период...</option>
+      </select>
+    </div>
+    
+    <div class="field-row" id="ex_custom_dates" style="display: none;">
+      <div class="field">
+        <label>Дата с</label>
+        <input type="date" id="ex_date_from">
+      </div>
+      <div class="field">
+        <label>Дата по</label>
+        <input type="date" id="ex_date_to">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>По какому полю фильтровать дату?</label>
+      <select id="ex_date_type">
+        <option value="createdAt">Дата создания лида</option>
+        <option value="lastProcessedAt">Дата последнего изменения (обработки)</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelExportBtn">Отмена</button>
+      <button class="btn btn-primary" id="doExportBtn">Скачать .xlsx</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SERVER_IP = window.location.hostname || "192.168.1.119"; 
+const SERVER_URL = `http://${SERVER_IP}:3000`;
+const STORAGE_TIMEOUT_MS = 8000; // Не ждём ответ сервера вечно — иначе интерфейс зависает на "Загружаем данные..."
+
+function fetchWithTimeout(url, options = {}, timeoutMs = STORAGE_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
+const crmStorage = {
+  get: async function(key) {
+    try {
+      const response = await fetchWithTimeout(`${SERVER_URL}/api/storage/${key}`);
+      if (!response.ok) throw new Error(`Сервер вернул статус ${response.status}`);
+      return await response.json();
+    } catch (e) {
+      console.warn("Ошибка получения данных с сервера (или тайм-аут), берем из localStorage:", e);
+      return { value: localStorage.getItem(key) };
+    }
+  },
+  set: async function(key, value) {
+    localStorage.setItem(key, value);
+    try {
+      const response = await fetchWithTimeout(`${SERVER_URL}/api/storage/${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: value })
+      });
+      if (!response.ok) throw new Error(`Ошибка сервера: ${response.status}`);
+      return await response.json();
+    } catch (e) {
+      console.warn("Ошибка сохранения данных на сервер (или тайм-аут), сохранено локально:", e);
+      return false;
+    }
+  }
+};
+
+const COLOR_PALETTE = {
+  gray:{color:'var(--gray)', soft:'var(--gray-soft)', label:'Серый'},
+  amber:{color:'var(--amber)', soft:'var(--amber-soft)', label:'Жёлтый'},
+  blue:{color:'var(--blue)', soft:'var(--blue-soft)', label:'Синий'},
+  accent:{color:'var(--accent)', soft:'var(--accent-soft)', label:'Зелёный'},
+  coral:{color:'var(--coral)', soft:'var(--coral-soft)', label:'Красный'},
+  purple:{color:'var(--purple)', soft:'var(--purple-soft)', label:'Фиолетовый'},
+};
+
+const DEFAULT_STATUSES = [
+  {key:'new', label:'Новый лид', colorKey:'gray', type:'funnel'},
+  {key:'called', label:'Дозвон', colorKey:'amber', type:'funnel'},
+  {key:'trial_set', label:'Записан на пробное', colorKey:'blue', type:'funnel'},
+  {key:'trial_done', label:'Пробное проведено', colorKey:'blue', type:'funnel'},
+  {key:'awaiting_pay', label:'Ожидает оплаты', colorKey:'amber', type:'funnel'},
+  {key:'paid', label:'Оплатил', colorKey:'accent', type:'funnel'},
+  {key:'lost', label:'Отказ', colorKey:'coral', type:'final'},
+];
+const DEFAULT_PRODUCTS = ['Интенсив','IT Лагерь'];
+
+// Изначальные пользователи с паролями
+const DEFAULT_USERS = [
+  {id:'u1', name:'Эмине Б.', role:'manager', password:'123'},
+  {id:'u2', name:'Гульжахон К.', role:'manager', password:'123'},
+  {id:'u3', name:'Мехрибону Д.', role:'manager', password:'123'},
+  {id:'u4', name:'Шамиль Юлдашев', role:'admin', password:'admin'},
+];
+
+let STATUSES = [];
+let PRODUCTS = [];
+let USERS = [];
+let currentUser = null;
+
+let leads = [];
+let selectedId = null;
+
+// Хранилище множественных фильтров (Сеты выбранных значений)
+const activeStatuses = new Set();
+const activeSchools = new Set();
+const activeProducts = new Set();
+const activeManagers = new Set();
+
+let duplicatesCache = {};
+
+function cryptoId(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36);}
+function normPhone(p){ if(p===null||p===undefined) return ''; return String(p).replace(/\D/g,''); }
+function toText(v){ return (v === undefined || v === null) ? '' : String(v); }
+// Приводит лид к ожидаемой структуре: parents как массив, текстовые поля как строки
+// (защита от, например, числовых значений school/manager после Excel-импорта)
+function sanitizeLead(l){
+  if (!l.parents) {
+    l.parents = [{ name: l.parentName || 'Родитель', phone: l.phone || '' }];
+    delete l.parentName;
+    delete l.phone;
+  }
+  l.childName = toText(l.childName) || 'Без имени';
+  l.school = toText(l.school);
+  l.manager = toText(l.manager);
+  l.product = toText(l.product);
+  l.status = toText(l.status) || 'new';
+  if (Array.isArray(l.parents)) {
+    l.parents = l.parents.map(p => ({ name: toText(p && p.name), phone: toText(p && p.phone) }));
+  }
+  return l;
+}
+function escapeHtml(str){
+  if(str===null || str===undefined) return '';
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function getLeadPhones(l) {
+  if (Array.isArray(l.parents)) {
+    return l.parents.map(p => normPhone(p.phone)).filter(Boolean);
+  }
+  return l.phone ? [normPhone(l.phone)] : [];
+}
+
+function getLeadParentNames(l) {
+  if (Array.isArray(l.parents)) {
+    return l.parents.map(p => p.name.trim().toLowerCase()).filter(Boolean);
+  }
+  return l.parentName ? [l.parentName.trim().toLowerCase()] : [];
+}
+
+function formatProcessedText(ts){
+  if(!ts) return '—';
+  const d = new Date(ts);
+  const now = new Date();
+  const isToday = d.toDateString()===now.toDateString();
+  const yest = new Date(now); yest.setDate(now.getDate()-1);
+  const isYest = d.toDateString()===yest.toDateString();
+  const rel = isToday ? 'сегодня' : isYest ? 'вчера' : d.toLocaleDateString('ru-RU');
+  const time = d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  return `${rel} ${time}`;
+}
+
+function formatProcessed(ts){
+  if(!ts) return '—';
+  return formatProcessedText(ts).replace(' ', '<span class="rel">') + '</span>';
+}
+
+function callbackStatus(dateISO, statusKey){
+  const stObj = STATUSES.find(s=>s.key===statusKey);
+  if(!dateISO || (stObj && stObj.type==='final')) return '';
+  const targetTime = new Date(dateISO).setHours(0,0,0,0);
+  const now = new Date().setHours(0,0,0,0);
+  if(targetTime < now) return 'overdue';
+  if(targetTime === now) return 'today';
+  return '';
+}
+
+function formatCallbackDisplay(dateISO){
+  if(!dateISO) return 'не назначена';
+  const d = new Date(dateISO);
+  return d.toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'numeric'});
+}
+
+// ИСПРАВЛЕНИЕ: Корректное определение цвета и лейбла для ЛЮБЫХ кастомных и дефолтных статусов (включая "Дозвон")
+function statusByKey(k){
+  const s = STATUSES.find(s=>s.key===k);
+  if(!s) {
+    // Резервный поиск по label на случай рассинхронизации ключей
+    const sByLabel = STATUSES.find(s=>s.label.toLowerCase()===k.toLowerCase());
+    if(sByLabel) {
+      const pal = COLOR_PALETTE[sByLabel.colorKey] || COLOR_PALETTE.gray;
+      return {...sByLabel, color:pal.color, soft:pal.soft};
+    }
+    return {key:k, label:k, type:'final', color:'var(--gray)', soft:'var(--gray-soft)'};
+  }
+  const pal = COLOR_PALETTE[s.colorKey] || COLOR_PALETTE.gray;
+  return {...s, color:pal.color, soft:pal.soft};
+}
+function funnelOrder(){ return STATUSES.filter(s=>s.type==='funnel').map(s=>s.key); }
+
+async function deleteLead(id) {
+  const lead = leads.find(l => l.id === id);
+  if (!lead) return;
+  
+  if (confirm(`Вы уверены, что хотите навсегда удалить лида "${lead.childName}"?`)) {
+    // 1. Сначала удаляем из локального массива
+    leads = leads.filter(l => l.id !== id);
+    if (selectedId === id) {
+      selectedId = null;
+    }
+    
+    // 2. Явно дожидаемся завершения сохранения на сервере
+    await saveLeads();
+    
+    // 3. Обновляем кэш дублей и перерисовываем таблицу
+    updateDuplicatesCache();
+    render();
+    renderComments();
+  }
+}
+
+const seed = () => {
+  const formatForInput = (d) => {
+    const pad = (num) => String(num).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  };
+  
+  return [
+    {id:cryptoId(), childName:'Артём Иванов', age:9, school:'Школа №25', product:'Английский язык', manager:'Дана Ахметова', parents:[{name:'Ольга Иванова', phone:'+998901234567'}], status:'trial_set', createdAt:Date.now()-1000*60*60*24*3, lastProcessedAt:Date.now()-1000*60*60*20, callbackDate:formatForInput(new Date(Date.now()+1000*60*60*24*2)), comments:[{id:cryptoId(),author:'Дана Ахметова',ts:Date.now()-1000*60*60*20,text:'Записали на пробное занятие на субботу, 11:00.'}]},
+    {id:cryptoId(), childName:'Артём Иванов', age:9, school:'Школа №25', product:'Математика', manager:'Тимур Юсупов', parents:[{name:'Ольга Иванова', phone:'+998901234567'}], status:'new', createdAt:Date.now()-1000*60*60*2, lastProcessedAt:Date.now()-1000*60*60*2, callbackDate:formatForInput(new Date(Date.now()-1000*60*60*24)), comments:[]},
+    {id:cryptoId(), childName:'Милана Ким', age:7, school:'Гимназия №1', product:'Робототехника', manager:'Тимур Юсупов', parents:[{name:'Диана Ким', phone:'+998907654321'}], status:'paid', createdAt:Date.now()-1000*60*60*24*10, lastProcessedAt:Date.now()-1000*60*60*24*9, callbackDate:null, comments:[{id:cryptoId(),author:'Тимур Юсупов',ts:Date.now()-1000*60*60*24*9,text:'Оплатили курс на 3 месяца, довольны пробным.'}]},
+    {id:cryptoId(), childName:'Давид Петров', age:12, school:'Школа №41', product:'Английский язык', manager:'Дана Ахметова', parents:[{name:'Мария Петрова', phone:'+998911112233'}], status:'lost', createdAt:Date.now()-1000*60*60*24*6, lastProcessedAt:Date.now()-1000*60*60*24*5, callbackDate:formatForInput(new Date(Date.now()-1000*60*60*24*2)), comments:[{id:cryptoId(),author:'Дана Ахметова',ts:Date.now()-1000*60*60*24*5,text:'Сказали дорого, ушли думать.'}]},
+  ];
+};
+
+async function loadMeta(){
+  try{
+    const res = await crmStorage.get('crm_meta');
+    const parsed = res && res.value ? JSON.parse(res.value) : null;
+    if(parsed){
+      USERS = (parsed.users && parsed.users.length) ? parsed.users : DEFAULT_USERS.map(u=>({...u}));
+      STATUSES = (parsed.statuses && parsed.statuses.length) ? parsed.statuses : DEFAULT_STATUSES.map(s=>({...s}));
+      PRODUCTS = (parsed.products && parsed.products.length) ? parsed.products : DEFAULT_PRODUCTS.slice();
+    } else {
+      USERS = DEFAULT_USERS.map(u=>({...u}));
+      STATUSES = DEFAULT_STATUSES.map(s=>({...s}));
+      PRODUCTS = DEFAULT_PRODUCTS.slice();
+      await saveMeta();
+    }
+  }catch(e){
+    USERS = DEFAULT_USERS.map(u=>({...u}));
+    STATUSES = DEFAULT_STATUSES.map(s=>({...s}));
+    PRODUCTS = DEFAULT_PRODUCTS.slice();
+  }
+  buildStatusSelect();
+}
+async function saveMeta(){
+  try{ await crmStorage.set('crm_meta', JSON.stringify({users:USERS, statuses:STATUSES, products:PRODUCTS})); }
+  catch(e){ console.error('Ошибка сохранения настроек', e); }
+}
+async function loadLeads(){
+  document.getElementById('tableWrap').innerHTML = '<div class="loading-note">Загружаем данные...</div>';
+  try{
+    const res = await crmStorage.get('crm_leads');
+    leads = res && res.value ? JSON.parse(res.value) : null;
+    if(!leads){ 
+      leads = seed(); 
+      await saveLeads(); 
+    } else {
+      // ПРИНУДИТЕЛЬНАЯ КОНВЕРТАЦИЯ СТАРЫХ ЛИДОВ В НОВЫЙ СТАНДАРТ (УНИФИКАЦИЯ + защита от кривых типов)
+      leads = leads.map(sanitizeLead);
+      await saveLeads();
+    }
+  }catch(e){
+    console.error('Ошибка загрузки лидов:', e);
+    leads = seed();
+  }
+  try{
+    updateDuplicatesCache();
+    render();
+  }catch(e){
+    // Страховка: если что-то в данных всё же сломает отрисовку — покажем понятную ошибку,
+    // а не оставим интерфейс висеть на "Загружаем данные..." навсегда
+    console.error('Ошибка отрисовки лидов:', e);
+    document.getElementById('tableWrap').innerHTML =
+      '<div class="empty-state"><h3>Не удалось отобразить данные</h3>Произошла ошибка при отрисовке списка лидов. Откройте консоль браузера (F12) для деталей и сообщите разработчику.</div>';
+  }
+}
+
+// ИСПРАВЛЕНИЕ ЗАЩИТЫ ДАННЫХ (Merge-before-Save): Пулл актуальной БД перед сохранением, чтобы менеджеры не перезаписывали изменения друг друга
+async function saveLeads() {
+  try {
+    // 1. Подтягиваем актуальные данные с сервера
+    const res = await crmStorage.get('crm_leads');
+    let serverLeads = res && res.value ? JSON.parse(res.value) : [];
+
+    // Унифицируем структуру серверных данных
+    serverLeads = serverLeads.map(sanitizeLead);
+
+    // 2. ИНТЕЛЛЕКТУАЛЬНОЕ ОБЪЕДИНЕНИЕ
+    // Оставляем только тех лидов, которые есть в нашем ЛОКАЛЬНОМ массиве `leads`
+    // Это автоматически удалит с сервера всё, что мы удалили локально
+    const localIds = leads.map(l => l.id);
+    
+    // Обновляем существующие лиды или добавляем новые из локального массива
+    leads.forEach(localLead => {
+      const idx = serverLeads.findIndex(sl => sl.id === localLead.id);
+      if (idx !== -1) {
+        // Если лид есть на сервере, обновляем его
+        if ((localLead.lastProcessedAt || 0) >= (serverLeads[idx].lastProcessedAt || 0)) {
+          serverLeads[idx] = localLead;
+        }
+      } else {
+        // Если лида на сервере нет, но он есть у нас — добавляем
+        serverLeads.push(localLead);
+      }
+    });
+
+    // 3. ФИЛЬТРАЦИЯ: Удаляем с сервера те записи, которых больше нет в локальном списке
+    serverLeads = serverLeads.filter(sl => localIds.includes(sl.id));
+
+    // Актуализируем текущую базу
+    leads = serverLeads;
+
+    // 4. Сохраняем обновленный чистый список на сервере
+    await crmStorage.set('crm_leads', JSON.stringify(leads));
+  } catch (e) {
+    console.error('Ошибка синхронизации:', e);
+    // Фолбэк
+    await crmStorage.set('crm_leads', JSON.stringify(leads));
+  }
+}
+
+function updateDuplicatesCache(){
+  const tempCache = {};
+  const phoneToIds = {};
+  const nameParentToIds = {};
+
+  leads.forEach(l => {
+    const phones = getLeadPhones(l);
+    const parentNames = getLeadParentNames(l);
+    const childNameNormalized = l.childName ? l.childName.trim().toLowerCase() : '';
+
+    phones.forEach(phone => {
+      if (!phoneToIds[phone]) phoneToIds[phone] = [];
+      phoneToIds[phone].push(l.id);
+    });
+
+    if (childNameNormalized) {
+      parentNames.forEach(parentName => {
+        const key = `${childNameNormalized}|${parentName}`;
+        if (!nameParentToIds[key]) nameParentToIds[key] = [];
+        nameParentToIds[key].push(l.id);
+      });
+    }
+  });
+
+  leads.forEach(l => {
+    const duplicateIds = new Set();
+    const phones = getLeadPhones(l);
+    const parentNames = getLeadParentNames(l);
+    const childNameNormalized = l.childName ? l.childName.trim().toLowerCase() : '';
+
+    phones.forEach(phone => {
+      if (phoneToIds[phone]) {
+        phoneToIds[phone].forEach(id => { if (id !== l.id) duplicateIds.add(id); });
+      }
+    });
+
+    if (childNameNormalized) {
+      parentNames.forEach(parentName => {
+        const key = `${childNameNormalized}|${parentName}`;
+        if (nameParentToIds[key]) {
+          nameParentToIds[key].forEach(id => { if (id !== l.id) duplicateIds.add(id); });
+        }
+      });
+    }
+
+    if (duplicateIds.size > 0) {
+      tempCache[l.id] = Array.from(duplicateIds);
+    }
+  });
+
+  duplicatesCache = tempCache;
+}
+
+function checkDuplicateAgainst(childName, parentName, phone, excludeLeadId = null){
+  const inputPhones = phone.split(/[,;]/).map(p => normPhone(p)).filter(Boolean);
+  const inputParents = parentName.split(/[,;]/).map(p => p.trim().toLowerCase()).filter(Boolean);
+
+  return leads.filter(b => {
+    if(excludeLeadId && b.id === excludeLeadId) return false; 
+    const bPhones = getLeadPhones(b);
+    const bParents = getLeadParentNames(b);
+    const hasPhoneDup = inputPhones.some(p => bPhones.includes(p));
+    const hasNameDup = childName.trim() && 
+                       b.childName.trim().toLowerCase() === childName.trim().toLowerCase() && 
+                       inputParents.some(p => bParents.includes(p));
+    return hasPhoneDup || hasNameDup;
+  });
+}
+
+function managerOptionsHtml(selected){
+  let opts = '<option value="">— не назначен —</option>';
+  USERS.forEach(u=>{ opts += `<option value="${escapeHtml(u.name)}" ${u.name===selected?'selected':''}>${escapeHtml(u.name)}${u.role==='admin'?' (админ)':''}</option>`; });
+  return opts;
+}
+function productOptionsHtml(selected){
+  let opts = '<option value="">— без продукта —</option>';
+  PRODUCTS.forEach(p=>{ opts += `<option value="${escapeHtml(p)}" ${p===selected?'selected':''}>${escapeHtml(p)}</option>`; });
+  return opts;
+}
+
+/* Настройка кастомных списков множественного выбора */
+function updateMultiDropdown(btnId, contentId, valuesArray, activeSet, labelPrefix) {
+  const content = document.getElementById(contentId);
+  const btn = document.getElementById(btnId);
+  
+  content.innerHTML = valuesArray.map(val => {
+    const isChecked = activeSet.has(val);
+    return `
+      <div class="multi-dropdown-item" data-val="${escapeHtml(val)}">
+        <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation()">
+        <span>${escapeHtml(val)}</span>
+      </div>
+    `;
+  }).join('');
+
+  const checkedCount = activeSet.size;
+  btn.textContent = checkedCount === 0 ? `${labelPrefix}: все` : `${labelPrefix}: выбрано ${checkedCount}`;
+
+  content.querySelectorAll('.multi-dropdown-item').forEach(item => {
+    const cb = item.querySelector('input');
+    const val = item.dataset.val;
+    const toggle = () => {
+      cb.checked = !cb.checked;
+      if (cb.checked) activeSet.add(val);
+      else activeSet.delete(val);
+      updateMultiDropdown(btnId, contentId, valuesArray, activeSet, labelPrefix);
+      render();
+    };
+    item.onclick = (e) => { e.stopPropagation(); toggle(); };
+    cb.onchange = (e) => { e.stopPropagation(); if (cb.checked) activeSet.add(val); else activeSet.delete(val); updateMultiDropdown(btnId, contentId, valuesArray, activeSet, labelPrefix); render(); };
+  });
+}
+
+function buildStatusChips(){
+  const wrap = document.getElementById('statusChips');
+  wrap.innerHTML = '';
+  STATUSES.forEach(s=>{
+    const el = document.createElement('div');
+    const isActive = activeStatuses.has(s.key);
+    el.className = 'chip' + (isActive ?' active':'');
+    el.textContent = s.label;
+    el.onclick = ()=>{
+      if (isActive) activeStatuses.delete(s.key);
+      else activeStatuses.add(s.key);
+      render();
+    };
+    wrap.appendChild(el);
+  });
+}
+
+// Извлечение только даты (без времени) из ISO-строки/даты
+function extractDateOnly(dateString) {
+  if (!dateString) return null;
+  return dateString.split('T')[0];
+}
+
+function buildStatusSelect(){
+  const sel = document.getElementById('f_status');
+  if(sel) sel.innerHTML = STATUSES.map(s=>`<option value="${s.key}">${s.label}</option>`).join('');
+}
+
+// Проверка сессии пользователя
+function checkAuthSession() {
+  const savedUserId = localStorage.getItem('crm_active_user_id');
+  if (savedUserId) {
+    const found = USERS.find(u => u.id === savedUserId);
+    if (found) {
+      currentUser = found;
+      document.getElementById('loginOverlay').style.display = 'none';
+      return;
+    }
+  }
+  document.getElementById('loginOverlay').style.display = 'flex';
+}
+
+function renderUserSwitch(){
+  // Отрисовка выпадающего списка на экране логина
+  const loginSel = document.getElementById('loginUserSelect');
+  loginSel.innerHTML = USERS.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+
+  // Настройка UI шапки CRM на основе вошедшего юзера
+  const nameEl = document.getElementById('currentUserName');
+  if (currentUser) {
+    nameEl.textContent = currentUser.name;
+    document.getElementById('settingsBtn').style.display = (currentUser.role === 'admin') ? 'inline-block' : 'none';
+  } else {
+    nameEl.textContent = '—';
+    document.getElementById('settingsBtn').style.display = 'none';
+  }
+}
+
+function getFiltered(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const sortOrder = document.getElementById('sortOrder').value; // Новый селектор
+  const ageMin = document.getElementById('ageMin').value;
+  const ageMax = document.getElementById('ageMax').value;
+  const dupOnly = document.getElementById('dupOnly').checked;
+  const callbackDue = document.getElementById('callbackDue').checked;
+  
+  const createdMinVal = document.getElementById('createdAtMin').value;
+  const createdMaxVal = document.getElementById('createdAtMax').value;
+  
+  const processedFilter = document.getElementById('processedDateFilter').value;
+  const processedMinVal = document.getElementById('processedMin').value;
+  const processedMaxVal = document.getElementById('processedMax').value;
+
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - (24 * 60 * 60 * 1000);
+  const startOfWeek = startOfToday - (7 * 24 * 60 * 60 * 1000);
+
+  return leads.filter(l=>{
+    if(activeStatuses.size > 0 && !activeStatuses.has(l.status)) return false;
+    if(activeSchools.size > 0 && (!l.school || !activeSchools.has(l.school))) return false;
+    if(activeProducts.size > 0 && (!l.product || !activeProducts.has(l.product))) return false;
+    if(activeManagers.size > 0 && (!l.manager || !activeManagers.has(l.manager))) return false;
+    
+    if(ageMin && l.age < Number(ageMin)) return false;
+    if(ageMax && l.age > Number(ageMax)) return false;
+    if(dupOnly && !duplicatesCache[l.id]) return false;
+    
+    if(callbackDue){
+      const cbState = callbackStatus(l.callbackDate, l.status);
+      if(cbState !== 'today' && cbState !== 'overdue') return false;
+    }
+    
+    if (createdMinVal) {
+      const minTimestamp = new Date(createdMinVal).setHours(0, 0, 0, 0);
+      if (l.createdAt < minTimestamp) return false;
+    }
+    if (createdMaxVal) {
+      const maxTimestamp = new Date(createdMaxVal).setHours(23, 59, 59, 999);
+      if (l.createdAt > maxTimestamp) return false;
+    }
+
+    if (processedFilter !== 'all') {
+      const ts = l.lastProcessedAt || l.createdAt;
+      if (!ts) return false;
+      
+      if (processedFilter === 'inactive') { // Новый фильтр
+        const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+        if (ts > thirtyDaysAgo) return false;
+      } else if (processedFilter === 'today') {
+        if (ts < startOfToday) return false;
+      } else if (processedFilter === 'yesterday') {
+        if (ts < startOfYesterday || ts >= startOfToday) return false;
+      } else if (processedFilter === 'week') {
+        if (ts < startOfWeek) return false;
+      } else if (processedFilter === 'custom') {
+        if (processedMinVal) {
+          const minTs = new Date(processedMinVal).setHours(0, 0, 0, 0);
+          if (ts < minTs) return false;
+        }
+        if (processedMaxVal) {
+          const maxTs = new Date(processedMaxVal).setHours(23, 59, 59, 999);
+          if (ts > maxTs) return false;
+        }
+      }
+    }
+    
+    if(q){
+      const pNames = Array.isArray(l.parents) ? l.parents.map(p=>p.name).join(' ') : (l.parentName || '');
+      const pPhones = Array.isArray(l.parents) ? l.parents.map(p=>p.phone).join(' ') : (l.phone || '');
+      const hay = `${l.childName} ${pNames} ${pPhones} ${l.school} ${l.product||''} ${l.manager||''}`.toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b) => {
+    // Реализация сортировки
+    return sortOrder === 'old_to_new' ? (a.createdAt - b.createdAt) : (b.createdAt - a.createdAt);
+  });
+}
+
+function render(){
+  buildStatusChips();
+  
+  // Динамическое обновление списков для множественной фильтрации
+  const uniqueSchools = [...new Set(leads.map(l=>l.school).filter(Boolean))].sort();
+  updateMultiDropdown('btnSchool', 'contentSchool', uniqueSchools, activeSchools, 'Школа');
+  updateMultiDropdown('btnProduct', 'contentProduct', PRODUCTS, activeProducts, 'Продукт');
+  const uniqueManagers = USERS.map(u=>u.name);
+  updateMultiDropdown('btnManager', 'contentManager', uniqueManagers, activeManagers, 'Менеджер');
+  
+  const filtered = getFiltered();
+  document.getElementById('countRow').textContent = `${filtered.length} из ${leads.length} лидов`;
+
+  const wrap = document.getElementById('tableWrap');
+
+  // СОХРАНЯЕМ ТЕКУЩИЙ СКРОЛЛ
+  const scrollTop = wrap.scrollTop;
+  const scrollLeft = wrap.scrollLeft;
+
+  if(filtered.length===0){
+    wrap.innerHTML = `<div class="empty-state"><h3>Ничего не найдено</h3>Измените фильтры или добавьте нового лида.</div>`;
+    return;
+  }
+  
+  const order = funnelOrder();
+  const rows = filtered.map(l=>{
+    const isDup = !!duplicatesCache[l.id];
+    const cleanCallbackDate = extractDateOnly(l.callbackDate);
+    const cbState = callbackStatus(cleanCallbackDate, l.status);
+    const st = statusByKey(l.status);
+    const statusOptions = STATUSES.map(s=>`<option value="${s.key}" ${s.key===l.status?'selected':''}>${s.label}</option>`).join('');
+    
+    const displayParents = Array.isArray(l.parents) 
+      ? l.parents.map(p => escapeHtml(p.name)).join(', ') 
+      : escapeHtml(l.parentName);
+
+    const displayPhones = Array.isArray(l.parents) 
+      ? l.parents.map(p => escapeHtml(p.phone)).join('<br>') 
+      : escapeHtml(l.phone);
+    
+    return `<tr data-id="${l.id}" class="${selectedId===l.id?'selected':''} ${cbState==='overdue'?'row-overdue':''}">
+      <td class="name-cell">
+        ${escapeHtml(l.childName)} ${isDup?'<span class="dup-flag">⛓ дубликат</span>':''}
+        <button class="row-delete-btn" data-id="${l.id}" title="Удалить лида" onclick="event.stopPropagation(); deleteLead('${l.id}')">🗑</button>
+      </td>
+      <td>${l.age}</td>
+      <td>${escapeHtml(l.school)}</td>
+      <td>${displayParents}</td>
+      <td class="mono">${displayPhones}</td>
+      <td><select class="plain-select product-select" data-id="${l.id}" onclick="event.stopPropagation()">${productOptionsHtml(l.product)}</select></td>
+      <td><select class="plain-select manager-select" data-id="${l.id}" onclick="event.stopPropagation()">${managerOptionsHtml(l.manager)}</select></td>
+      <td>
+        <div class="status-cell">
+          <select class="status-select" data-id="${l.id}" style="background:${st.soft};color:${st.color}" onclick="event.stopPropagation()">${statusOptions}</select>
+          ${st.type!=='final' ? `<span class="funnel">${order.map((k,i)=>`<span class="dot ${i<=order.indexOf(l.status)?'filled':''}" style="--dotcolor:${st.color}"></span>`).join('')}</span>` : ''}
+        </div>
+      </td>
+      <td class="processed-date">${formatProcessed(l.lastProcessedAt)}</td>
+      <td><input type="date" class="callback-input ${cbState}" data-id="${l.id}" value="${cleanCallbackDate||''}" onclick="event.stopPropagation()"></td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Ребёнок</th><th>Возраст</th><th>Школа</th><th>Родитель</th><th>Телефон</th><th>Продукт</th><th>Менеджер</th><th>Статус</th><th>Обработан</th><th>Перезвонить</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  // ВОССТАНАВЛИВАЕМ СКРОЛЛ
+  wrap.scrollTop = scrollTop;
+  wrap.scrollLeft = scrollLeft;
+
+  // Восстановление обработки событий кликов на строки с сохранением карточки
+  wrap.querySelectorAll('tbody tr').forEach(tr=>{
+    tr.onclick = ()=>{ selectedId = tr.dataset.id; render(); renderComments(); };
+  });
+  wrap.querySelectorAll('.status-select').forEach(sel=>{
+    sel.onchange = async ()=>{
+      const lead = leads.find(l=>l.id===sel.dataset.id);
+      if(!lead) return;
+      lead.status = sel.value;
+      lead.lastProcessedAt = Date.now();
+      await saveLeads();
+      render();
+      if(selectedId===lead.id) renderComments();
+    };
+  });
+  wrap.querySelectorAll('.callback-input').forEach(inp=>{
+    inp.onchange = async ()=>{
+      const lead = leads.find(l=>l.id===inp.dataset.id);
+      if(!lead) return;
+      lead.callbackDate = inp.value || null;
+      lead.lastProcessedAt = Date.now();
+      await saveLeads();
+      render();
+      if(selectedId===lead.id) renderComments();
+    };
+  });
+  wrap.querySelectorAll('.manager-select').forEach(sel=>{
+    sel.onchange = async ()=>{
+      const lead = leads.find(l=>l.id===sel.dataset.id);
+      if(!lead) return;
+      lead.manager = sel.value;
+      lead.lastProcessedAt = Date.now();
+      await saveLeads();
+      render();
+      if(selectedId===lead.id) renderComments();
+    };
+  });
+  wrap.querySelectorAll('.product-select').forEach(sel=>{
+    sel.onchange = async ()=>{
+      const lead = leads.find(l=>l.id===sel.dataset.id);
+      if(!lead) return;
+      lead.product = sel.value;
+      lead.lastProcessedAt = Date.now();
+      await saveLeads();
+      render();
+      if(selectedId===lead.id) renderComments();
+    };
+  });
+}
+
+function renderComments(){
+  const headEl = document.querySelector('.cp-head');
+  const oldActions = headEl.querySelector('.cp-actions-wrap');
+  if(oldActions) oldActions.remove();
+
+  const lead = leads.find(l=>l.id===selectedId);
+  const listEl = document.getElementById('commentsList');
+  const formEl = document.getElementById('commentForm');
+  const titleEl = document.getElementById('cpTitle');
+  const metaEl = document.getElementById('cpMeta');
+
+  if(!lead){
+    titleEl.textContent = 'Комментарии';
+    metaEl.textContent = 'Выберите лида в списке справа, чтобы увидеть историю переписки и оставить заметку.';
+    listEl.innerHTML = '';
+    formEl.style.display = 'none';
+    return;
+  }
+  
+  // Добавление кнопок в панель
+  const actionsWrap = document.createElement('div');
+  actionsWrap.className = 'cp-actions-wrap';
+
+  const editBtn = document.createElement('button');
+  editBtn.className = 'cp-action-btn edit';
+  editBtn.innerHTML = '✏️';
+  editBtn.title = 'Редактировать данные лида';
+  editBtn.onclick = () => openEditLeadModal(lead.id);
+  actionsWrap.appendChild(editBtn);
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'cp-action-btn delete';
+  delBtn.innerHTML = '🗑';
+  delBtn.title = 'Удалить этого лида';
+  delBtn.onclick = () => deleteLead(lead.id);
+  actionsWrap.appendChild(delBtn);
+
+  headEl.appendChild(actionsWrap);
+
+  titleEl.textContent = lead.childName;
+  const st = statusByKey(lead.status);
+  const cleanCallbackDate = extractDateOnly(lead.callbackDate);
+  const cbState = callbackStatus(cleanCallbackDate, lead.status);
+  const cbText = formatCallbackDisplay(cleanCallbackDate);
+  
+  const displayParentsWithPhones = Array.isArray(lead.parents)
+    ? lead.parents.map(p => `${escapeHtml(p.name)} (<span class="mono">${escapeHtml(p.phone)}</span>)`).join(', ')
+    : `${escapeHtml(lead.parentName)} · <span class="mono">${escapeHtml(lead.phone)}</span>`;
+  
+  metaEl.innerHTML = `${escapeHtml(lead.school)} · ${lead.age} лет ${lead.product?`<span class="product-tag">${escapeHtml(lead.product)}</span>`:''}<br>Родитель: ${displayParentsWithPhones}<br>Менеджер: <b>${lead.manager?escapeHtml(lead.manager):'не назначен'}</b><br>Статус: <b style="color:${st.color}">${st.label}</b><br>Обработан: ${formatProcessedText(lead.lastProcessedAt)}<br>Перезвонить: <b style="${cbState==='overdue'?'color:var(--coral)':(cbState==='today'?'color:var(--amber)':'')}">${cbText}</b>`;
+  formEl.style.display = 'flex';
+
+  if(!lead.comments.length){
+    listEl.innerHTML = '<div class="comments-empty">Комментариев пока нет.<br>Оставьте первую заметку по этому лиду.</div>';
+  }else{
+    listEl.innerHTML = [...lead.comments].sort((a,b)=>a.ts-b.ts).map(c=>`
+      <div class="comment">
+        <div class="who"><span>${escapeHtml(c.author)}</span><span>${new Date(c.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>
+        <div class="txt">${escapeHtml(c.text)}</div>
+      </div>`).join('');
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+}
+
+function renderSettingsLists(){
+  const stWrap = document.getElementById('statusesAdminList');
+  stWrap.innerHTML = STATUSES.map(s=>{
+    const pal = COLOR_PALETTE[s.colorKey] || COLOR_PALETTE.gray;
+    return `<div class="admin-row"><span><span class="status-dot-inline" style="background:${pal.color}"></span>${escapeHtml(s.label)} <span style="color:var(--ink-soft);font-size:11px;">(${s.type==='funnel'?'воронка':'финальный'})</span></span><button class="remove-x remove-status-btn" data-key="${s.key}">✕</button></div>`;
+  }).join('');
+  stWrap.querySelectorAll('.remove-status-btn').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const s = STATUSES.find(x=>x.key===btn.dataset.key);
+      if(!s) return;
+      if(!confirm(`Удалить статус «${s.label}»?`)) return;
+      STATUSES = STATUSES.filter(x=>x.key!==s.key);
+      await saveMeta();
+      renderSettingsLists();
+      buildStatusSelect();
+      render();
+    };
+  });
+
+  const prWrap = document.getElementById('productsAdminList');
+  prWrap.innerHTML = PRODUCTS.map(p=>`<div class="admin-row"><span>${escapeHtml(p)}</span><button class="remove-x remove-product-btn" data-name="${escapeHtml(p)}">✕</button></div>`).join('');
+  prWrap.querySelectorAll('.remove-product-btn').forEach(btn=>{
+    btn.onclick = async ()=>{
+      if(!confirm(`Удалить продукт «${btn.dataset.name}» из каталога?`)) return;
+      PRODUCTS = PRODUCTS.filter(p=>p!==btn.dataset.name);
+      await saveMeta();
+      renderSettingsLists();
+      render();
+    };
+  });
+
+  // Обновленный список сотрудников: админ теперь видит пароли и может редактировать их
+  const usWrap = document.getElementById('usersAdminList');
+  usWrap.innerHTML = USERS.map(u=>`
+    <div class="admin-row" style="flex-wrap: wrap; gap: 8px;">
+      <span>
+        <strong>${escapeHtml(u.name)}</strong> 
+        <span style="color:var(--ink-soft);font-size:11px;">(${u.role==='admin'?'админ':'менеджер'})</span>
+      </span>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 12px; color: var(--ink-soft);">Пароль:</span>
+        <input type="text" class="admin-user-pwd-input" data-id="${u.id}" value="${escapeHtml(u.password || '')}" style="width: 90px; padding: 3px 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 4px;">
+        <button class="remove-x remove-user-btn" data-id="${u.id}">✕</button>
+      </div>
+    </div>
+  `).join('');
+  
+  // Отслеживание изменений паролей на лету
+  usWrap.querySelectorAll('.admin-user-pwd-input').forEach(inp => {
+    inp.onchange = async () => {
+      const u = USERS.find(x => x.id === inp.dataset.id);
+      if (u) {
+        u.password = inp.value.trim();
+        await saveMeta();
+      }
+    };
+  });
+
+  usWrap.querySelectorAll('.remove-user-btn').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const u = USERS.find(x=>x.id===btn.dataset.id);
+      if(!u) return;
+      if(u.role==='admin' && USERS.filter(x=>x.role==='admin').length<=1){
+        alert('Нельзя удалить единственного супер-админа.');
+        return;
+      }
+      if(!confirm(`Удалить пользователя «${u.name}»?`)) return;
+      USERS = USERS.filter(x=>x.id!==u.id);
+      await saveMeta();
+      if(currentUser && currentUser.id===u.id) {
+        currentUser = null;
+        localStorage.removeItem('crm_active_user_id');
+        checkAuthSession();
+      }
+      renderSettingsLists();
+      renderUserSwitch();
+      render();
+    };
+  });
+
+  const colorSel = document.getElementById('ns_color');
+  colorSel.innerHTML = Object.entries(COLOR_PALETTE).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+}
+
+// Слушатели для базовых фильтров
+['searchInput','ageMin','ageMax','dupOnly','callbackDue','createdAtMin','createdAtMax','processedMin','processedMax'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', render);
+  document.getElementById('sortOrder').addEventListener('change', render);
+  document.getElementById('processedDateFilter').addEventListener('change', render);
+  document.getElementById(id).addEventListener('change', render);
+});
+
+// Переключатель отображения диапазона дат обработки
+document.getElementById('processedDateFilter').addEventListener('change', (e) => {
+  const customBlock = document.getElementById('processedCustomDates');
+  if (e.target.value === 'custom') {
+    customBlock.style.display = 'flex';
+  } else {
+    customBlock.style.display = 'none';
+  }
+  render();
+});
+
+document.getElementById('commentSend').onclick = async ()=>{
+  const lead = leads.find(l=>l.id===selectedId);
+  const input = document.getElementById('commentInput');
+  const text = input.value.trim();
+  if(!lead || !text) return;
+  const author = (currentUser && currentUser.name) || lead.manager || 'Менеджер';
+  lead.comments.push({id:cryptoId(), author, ts:Date.now(), text});
+  lead.lastProcessedAt = Date.now();
+  input.value='';
+  await saveLeads();
+  renderComments();
+  render();
+};
+
+document.getElementById('addBtn').onclick = ()=>{
+  document.getElementById('modalTitle').textContent = "Новый лид";
+  document.getElementById('dupWarningBox').innerHTML='';
+  document.getElementById('f_lead_id').value = ''; 
+  ['f_child','f_age','f_school','f_parent','f_phone','f_callback'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_product').innerHTML = productOptionsHtml('');
+  document.getElementById('f_manager').innerHTML = managerOptionsHtml(currentUser ? currentUser.name : '');
+  buildStatusSelect();
+  document.getElementById('f_status').value='new';
+  document.getElementById('overlay').classList.add('show');
+};
+document.getElementById('cancelBtn').onclick = ()=> document.getElementById('overlay').classList.remove('show');
+
+document.getElementById('f_child').addEventListener('input', checkDupLive);
+document.getElementById('f_parent').addEventListener('input', checkDupLive);
+document.getElementById('f_phone').addEventListener('input', checkDupLive);
+
+function checkDupLive(){
+  const child = document.getElementById('f_child').value;
+  const parent = document.getElementById('f_parent').value;
+  const phone = document.getElementById('f_phone').value;
+  const excludeId = document.getElementById('f_lead_id').value || null;
+  const box = document.getElementById('dupWarningBox');
+  const dups = checkDuplicateAgainst(child, parent, phone, excludeId);
+  if(dups.length){
+    box.innerHTML = `<div class="dup-warning">⛓ Похоже, такой лид уже есть: <b>${dups.map(d=>escapeHtml(d.childName)).join(', ')}</b> (совпадает телефон или ФИО). Можно сохранить всё равно — система пометит оба как дубликаты.</div>`;
+  }else{
+    box.innerHTML='';
+  }
+}
+
+function openEditLeadModal(leadId) {
+  const lead = leads.find(l => l.id === leadId);
+  if (!lead) return;
+
+  document.getElementById('modalTitle').textContent = "Редактирование лида";
+  document.getElementById('dupWarningBox').innerHTML='';
+  document.getElementById('f_lead_id').value = lead.id;
+
+  document.getElementById('f_child').value = lead.childName || '';
+  document.getElementById('f_age').value = lead.age || '';
+  document.getElementById('f_school').value = lead.school || '';
+  
+  let parentString = "";
+  let phoneString = "";
+  if (Array.isArray(lead.parents)) {
+    parentString = lead.parents.map(p => p.name).join(', ');
+    phoneString = lead.parents.map(p => p.phone).join(', ');
+  } else {
+    parentString = lead.parentName || "";
+    phoneString = lead.phone || "";
+  }
+  
+  document.getElementById('f_parent').value = parentString;
+  document.getElementById('f_phone').value = phoneString;
+
+  document.getElementById('f_product').innerHTML = productOptionsHtml(lead.product);
+  document.getElementById('f_manager').innerHTML = managerOptionsHtml(lead.manager);
+  
+  buildStatusSelect();
+  document.getElementById('f_status').value = lead.status;
+  document.getElementById('f_callback').value = extractDateOnly(lead.callbackDate) || '';
+
+  document.getElementById('overlay').classList.add('show');
+}
+
+document.getElementById('saveBtn').onclick = async () => {
+  const saveBtn = document.getElementById('saveBtn');
+  
+  // Блокируем кнопку, чтобы избежать повторных нажатий
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Сохранение...';
+
+  try {
+    const leadId = document.getElementById('f_lead_id').value;
+
+    const childName = document.getElementById('f_child').value.trim();
+    const age = Number(document.getElementById('f_age').value);
+    const school = document.getElementById('f_school').value.trim();
+    const product = document.getElementById('f_product').value;
+    const manager = document.getElementById('f_manager').value;
+    const status = document.getElementById('f_status').value;
+    const callbackDate = document.getElementById('f_callback').value || null;
+
+    const rawParents = document.getElementById('f_parent').value.trim();
+    const rawPhones = document.getElementById('f_phone').value.trim();
+
+    if(!childName || !rawParents || !rawPhones){
+      alert('Заполните имя ребёнка, контакты родителей и телефоны.');
+      return;
+    }
+
+    const parentsArray = rawParents.split(/[,;]/).map(p => p.trim()).filter(Boolean);
+    const phonesArray = rawPhones.split(/[,;]/).map(p => p.trim()).filter(Boolean);
+
+    const parents = [];
+    const maxLength = Math.max(parentsArray.length, phonesArray.length);
+    for (let i = 0; i < maxLength; i++) {
+      parents.push({
+        name: parentsArray[i] || parentsArray[0] || "",
+        phone: phonesArray[i] || ""
+      });
+    }
+
+    const now = Date.now();
+
+    if (!leadId) {
+      document.getElementById('searchInput').value = '';
+      activeStatuses.clear();
+      activeSchools.clear();
+      activeProducts.clear();
+      activeManagers.clear();
+      document.getElementById('dupOnly').checked = false;
+      document.getElementById('callbackDue').checked = false;
+      document.getElementById('processedDateFilter').value = 'all';
+      document.getElementById('processedCustomDates').style.display = 'none';
+    }
+
+    if (leadId) {
+      const lead = leads.find(l => l.id === leadId);
+      if (lead) {
+        lead.childName = childName;
+        lead.age = age;
+        lead.school = school;
+        lead.product = product;
+        lead.manager = manager;
+        lead.status = status;
+        lead.callbackDate = callbackDate;
+        lead.parents = parents;
+        lead.lastProcessedAt = now;
+        
+        delete lead.parentName;
+        delete lead.phone;
+      }
+      selectedId = leadId;
+    } else {
+      const newId = cryptoId();
+      leads.push({
+        id: newId, 
+        childName, 
+        age, 
+        school, 
+        product, 
+        manager, 
+        status, 
+        createdAt: now, 
+        lastProcessedAt: now, 
+        callbackDate, 
+        parents, 
+        comments: []
+      });
+      selectedId = newId;
+    }
+
+    await saveLeads();
+    updateDuplicatesCache();
+    document.getElementById('overlay').classList.remove('show');
+    render();
+    renderComments();
+  } catch (error) {
+    console.error("Ошибка при сохранении:", error);
+    alert("Произошла ошибка при сохранении лида. Попробуйте снова.");
+  } finally {
+    // Разблокируем кнопку
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Сохранить';
+  }
+};
+
+// --- Обработчики экрана авторизации ---
+document.getElementById('loginSubmitBtn').onclick = () => {
+  const userId = document.getElementById('loginUserSelect').value;
+  const passwordInput = document.getElementById('loginPassword').value;
+  const errorEl = document.getElementById('loginError');
+  
+  const user = USERS.find(u => u.id === userId);
+  
+  if (user && user.password === passwordInput) {
+    currentUser = user;
+    errorEl.style.display = 'none';
+    document.getElementById('loginPassword').value = '';
+    
+    // Записываем сессию
+    localStorage.setItem('crm_active_user_id', user.id);
+    
+    // Перезапускаем интерфейс
+    document.getElementById('loginOverlay').style.display = 'none';
+    renderUserSwitch();
+    render();
+    if (selectedId) renderComments();
+  } else {
+    errorEl.style.display = 'block';
+  }
+};
+
+// Поддержка кнопки Enter на поле ввода пароля
+document.getElementById('loginPassword').onkeydown = (e) => {
+  if (e.key === 'Enter') {
+    document.getElementById('loginSubmitBtn').click();
+  }
+};
+
+// Выход из аккаунта
+document.getElementById('logoutBtn').onclick = () => {
+  if (confirm("Вы действительно хотите выйти из аккаунта?")) {
+    currentUser = null;
+    localStorage.removeItem('crm_active_user_id');
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('loginPassword').value = '';
+    document.getElementById('loginError').style.display = 'none';
+    renderUserSwitch();
+  }
+};
+
+document.getElementById('settingsBtn').onclick = ()=>{
+  if(!currentUser || currentUser.role!=='admin'){ alert('Доступно только супер-админу.'); return; }
+  renderSettingsLists();
+  document.getElementById('settingsOverlay').classList.add('show');
+};
+document.getElementById('closeSettingsBtn').onclick = ()=> document.getElementById('settingsOverlay').classList.remove('show');
+
+document.getElementById('addStatusBtn').onclick = async ()=>{
+  if(!currentUser || currentUser.role!=='admin') return;
+  const label = document.getElementById('ns_label').value.trim();
+  const type = document.getElementById('ns_type').value;
+  const colorKey = document.getElementById('ns_color').value;
+  if(!label){ alert('Введите название статуса.'); return; }
+  STATUSES.push({key:'st_'+cryptoId(), label, type, colorKey});
+  await saveMeta();
+  document.getElementById('ns_label').value='';
+  renderSettingsLists();
+  buildStatusSelect();
+  render();
+};
+
+document.getElementById('addProductBtn').onclick = async ()=>{
+  if(!currentUser || currentUser.role!=='admin') return;
+  const name = document.getElementById('np_name').value.trim();
+  if(!name){ alert('Введите название продукта.'); return; }
+  if(PRODUCTS.some(p=>p.toLowerCase()===name.toLowerCase())){ alert('Такой продукт уже есть в каталоге.'); return; }
+  PRODUCTS.push(name);
+  await saveMeta();
+  document.getElementById('np_name').value='';
+  renderSettingsLists();
+  render();
+};
+
+// Добавление пользователя супер-админом (с указанием пароля)
+document.getElementById('addUserBtn').onclick = async ()=>{
+  if(!currentUser || currentUser.role!=='admin') return;
+  const name = document.getElementById('nu_name').value.trim();
+  const role = document.getElementById('nu_role').value;
+  const password = document.getElementById('nu_password').value.trim();
+  
+  if(!name){ alert('Введите имя сотрудника.'); return; }
+  if(!password){ alert('Установите пароль для этого сотрудника.'); return; }
+  
+  USERS.push({id:cryptoId(), name, role, password});
+  await saveMeta();
+  
+  document.getElementById('nu_name').value='';
+  document.getElementById('nu_password').value='';
+  renderSettingsLists();
+  renderUserSwitch();
+  render();
+};
+
+// === ЛОГИКА ЭКСПОРТА В EXCEL ===
+const exportBtn = document.getElementById('exportBtn');
+const exportOverlay = document.getElementById('exportOverlay');
+const cancelExportBtn = document.getElementById('cancelExportBtn');
+const doExportBtn = document.getElementById('doExportBtn');
+const exPeriod = document.getElementById('ex_period');
+const exCustomDates = document.getElementById('ex_custom_dates');
+
+exportBtn.onclick = () => {
+  const statusSel = document.getElementById('ex_status');
+  statusSel.innerHTML = '<option value="all">Все статусы</option>' + 
+    STATUSES.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
+  
+  exPeriod.value = 'all';
+  exCustomDates.style.display = 'none';
+  document.getElementById('ex_date_from').value = '';
+  document.getElementById('ex_date_to').value = '';
+  
+  exportOverlay.classList.add('show');
+};
+
+cancelExportBtn.onclick = () => exportOverlay.classList.remove('show');
+
+exPeriod.onchange = () => {
+  if (exPeriod.value === 'custom') {
+    exCustomDates.style.display = 'flex';
+  } else {
+    exCustomDates.style.display = 'none';
+  }
+};
+
+doExportBtn.onclick = () => {
+  const selectedStatus = document.getElementById('ex_status').value;
+  const period = exPeriod.value;
+  const dateType = document.getElementById('ex_date_type').value; 
+  
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const sevenDaysAgo = startOfToday - (7 * 24 * 60 * 60 * 1000);
+
+  const filteredLeads = leads.filter(l => {
+    if (selectedStatus !== 'all' && l.status !== selectedStatus) return false;
+    const targetTime = l[dateType]; 
+    if (!targetTime) return false;
+
+    if (period === 'today') {
+      return targetTime >= startOfToday;
+    } else if (period === 'week') {
+      return targetTime >= sevenDaysAgo;
+    } else if (period === 'custom') {
+      const fromVal = document.getElementById('ex_date_from').value;
+      const toVal = document.getElementById('ex_date_to').value;
+      const fromTime = fromVal ? new Date(fromVal).setHours(0,0,0,0) : 0;
+      const toTime = toVal ? new Date(toVal).setHours(23,59,59,999) : Infinity;
+      return targetTime >= fromTime && targetTime <= toTime;
+    }
+    return true; 
+  });
+
+  if (filteredLeads.length === 0) {
+    alert('Нет данных для выгрузки.');
+    return;
+  }
+
+  const excelData = filteredLeads.map((l, index) => {
+    const st = STATUSES.find(s => s.key === l.status) || { label: l.status };
+    
+    const parentNamesExcel = Array.isArray(l.parents) 
+      ? l.parents.map(p => p.name).join(', ') 
+      : (l.parentName || "");
+    const parentPhonesExcel = Array.isArray(l.parents) 
+      ? l.parents.map(p => p.phone).join(', ') 
+      : (l.phone || "");
+
+    return {
+      "№": index + 1,
+      "Имя ребенка": l.childName || "",
+      "Возраст": l.age || "",
+      "Школа": l.school || "",
+      "Имя родителя": parentNamesExcel,
+      "Телефон": parentPhonesExcel,
+      "Продукт": l.product || "—",
+      "Менеджер": l.manager || "—",
+      "Статус": st.label,
+      "Дата создания": l.createdAt ? new Date(l.createdAt).toLocaleString('ru-RU') : "—",
+      "Дата обработки": l.lastProcessedAt ? new Date(l.lastProcessedAt).toLocaleString('ru-RU') : "—",
+      "Запланирован перезвон": l.callbackDate ? new Date(l.callbackDate).toLocaleDateString('ru-RU') : "—",
+      "Кол-во комментариев": l.comments ? l.comments.length : 0,
+      "Последний комментарий": l.comments && l.comments.length > 0 ? l.comments[l.comments.length - 1].text : "—"
+    };
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(excelData);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Лиды");
+
+  const maxProps = [{wch: 5}, {wch: 22}, {wch: 8}, {wch: 15}, {wch: 22}, {wch: 18}, {wch: 18}, {wch: 18}, {wch: 18}, {wch: 20}, {wch: 20}, {wch: 20}, {wch: 8}, {wch: 40}];
+  worksheet['!cols'] = maxProps;
+
+  XLSX.writeFile(workbook, `leads_export_${new Date().toISOString().slice(0,10)}.xlsx`);
+  exportOverlay.classList.remove('show');
+};
+
+// Логика закрытия выпадающих списков кликом по пустой области экрана
+window.addEventListener('click', () => {
+  document.querySelectorAll('.multi-dropdown').forEach(d => d.classList.remove('show'));
+});
+
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+
+document.getElementById('importFile').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(worksheet);
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const row of json) {
+        try {
+          // Безопасная обработка телефона, даже если ячейка пустая или имеет неверный формат
+          const rawPhone = row['Телефон'];
+          const safePhone = (rawPhone === undefined || rawPhone === null || isNaN(rawPhone)) ? '' : String(rawPhone);
+          // Приводим текстовые поля к строке — Excel/SheetJS отдает числовые на вид ячейки (например, "Школа") как тип number, а не string
+          const toText = (v) => (v === undefined || v === null) ? '' : String(v);
+
+          const newLead = {
+            id: cryptoId(),
+            childName: toText(row['Имя ребёнка']) || 'Без имени',
+            age: Number(row['Возраст']) || 0,
+            school: toText(row['Школа']),
+            product: '',
+            manager: toText(row['Менеджер']),
+            status: toText(row['Статус']) || 'new',
+            createdAt: Date.now(),
+            lastProcessedAt: Date.now(),
+            callbackDate: null,
+            parents: [{ name: toText(row['Имя родителя']), phone: safePhone }],
+            comments: []
+          };
+          leads.push(newLead);
+          successCount++;
+        } catch (err) {
+          console.error("Ошибка в строке:", row, err);
+          errorCount++;
+        }
+      }
+
+      await saveLeads();
+      render();
+      alert(`Импорт завершен! Успешно: ${successCount}, Ошибок: ${errorCount}`);
+    } catch (err) {
+      alert("Ошибка при чтении файла. Убедитесь, что формат Excel верный.");
+    }
+  };
+  reader.readAsArrayBuffer(file);
+};
+
+// Навешивание события открытия на кнопки выпадающих списков
+['School', 'Product', 'Manager'].forEach(id => {
+  document.getElementById(`btn${id}`).addEventListener('click', (e) => {
+    e.stopPropagation();
+    const current = document.getElementById(`dd${id}`);
+    const wasOpen = current.classList.contains('show');
+    document.querySelectorAll('.multi-dropdown').forEach(d => d.classList.remove('show'));
+    if (!wasOpen) current.classList.add('show');
+  });
+});
+
+async function init(){
+  await loadMeta();
+  checkAuthSession(); // Проверка входа при старте страницы
+  renderUserSwitch();
+  await loadLeads();
+
+  // Авто-обновление раз в 15 секунд для оперативной синхронизации
+  setInterval(async () => {
+    if (document.activeElement && 
+       (document.activeElement.tagName === 'INPUT' || 
+        document.activeElement.tagName === 'TEXTAREA' || 
+        document.activeElement.tagName === 'SELECT')) {
+      return; 
+    }
+    try {
+      const res = await crmStorage.get('crm_leads');
+      if (res && res.value) {
+        let serverLeads = JSON.parse(res.value);
+        
+        serverLeads = serverLeads.map(sanitizeLead);
+
+        const leadsChanged = JSON.stringify(serverLeads) !== JSON.stringify(leads);
+        
+        if (leadsChanged) {
+          leads = serverLeads;
+          updateDuplicatesCache();
+          render(); 
+          if (selectedId && leads.some(l => l.id === selectedId)) {
+            renderComments(); 
+          } else {
+            selectedId = null;
+            renderComments();
+          }
+        }
+      }
+    } catch(e) {
+      console.error("Ошибка автообновления данных:", e);
+    }
+  }, 15000); 
+}
+init();
+
+// Добавьте это внутрь функции init() или вызовите этот блок после загрузки DOM
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Привязка открытия модального окна
+    document.getElementById('managerReportBtn').onclick = () => {
+        document.getElementById('reportOverlay').classList.add('show');
+    };
+
+    // 2. Управление отображением дат
+    document.getElementById('reportPeriod').onchange = (e) => {
+        document.getElementById('reportCustomDates').style.display = (e.target.value === 'custom') ? 'flex' : 'none';
+    };
+
+    // 3. Генерация отчета
+    document.getElementById('generateReportBtn').onclick = () => {
+    const period = document.getElementById('reportPeriod').value;
+    const now = new Date();
+    let start = new Date();
+    let end = new Date();
+
+    // Определение временного периода
+    if (period === 'today') {
+        start.setHours(0,0,0,0);
+    } else if (period === 'yesterday') {
+        start.setDate(now.getDate() - 1); start.setHours(0,0,0,0);
+        end.setDate(now.getDate() - 1); end.setHours(23,59,59,999);
+    } else {
+        const fromVal = document.getElementById('reportDateFrom').value;
+        const toVal = document.getElementById('reportDateTo').value;
+        if (!fromVal || !toVal) { alert('Выберите даты периода'); return; }
+        start = new Date(fromVal);
+        end = new Date(toVal);
+        end.setHours(23,59,59,999);
+    }
+
+    // Сбор данных: report[status][manager] = count
+    const report = {};
+    const managersList = [...new Set(leads.map(l => l.manager || "Без менеджера"))];
+    
+    // Инициализация структуры
+    STATUSES.forEach(s => {
+        report[s.key] = { label: s.label, managers: {} };
+        managersList.forEach(m => report[s.key].managers[m] = 0);
+    });
+
+    leads.forEach(l => {
+        const ts = l.lastProcessedAt || l.createdAt;
+        if (ts >= start && ts <= end) {
+            const mgr = l.manager || "Без менеджера";
+            if (report[l.status]) {
+                report[l.status].managers[mgr] += 1;
+            }
+        }
+    });
+
+    
+// Генерируем компактную таблицу без лишних стилей, перегружающих верстку
+    let html = `<table class="report-table">
+    <thead>
+        <tr>
+            <th>Статус</th>
+            ${managersList.map(m => `<th>${m}</th>`).join('')}
+        </tr>
+    </thead>
+    <tbody>`;
+
+    for (const stKey in report) {
+        html += `<tr>
+            <td>${report[stKey].label}</td>
+            ${managersList.map(m => `<td>${report[stKey].managers[m] || 0}</td>`).join('')}
+        </tr>`;
+    }
+    
+    html += `</tbody></table>`;
+    document.getElementById('reportContent').innerHTML = html;
+};
+});
+</script>
+<div class="overlay" id="reportOverlay">
+  <div class="modal wide-modal">
+    <h2>Отчет по менеджерам</h2>
+    <div class="modal-sub">Выберите период для формирования статистики.</div>
+    
+    <div class="field-row">
+      <div class="field"><label>Период</label>
+        <select id="reportPeriod">
+          <option value="today">Сегодня</option>
+          <option value="yesterday">Вчера</option>
+          <option value="custom">Произвольный</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row" id="reportCustomDates" style="display:none;">
+      <div class="field"><label>С</label><input type="date" id="reportDateFrom"></div>
+      <div class="field"><label>По</label><input type="date" id="reportDateTo"></div>
+    </div>
+    
+    <div id="reportContent" style="margin-top:20px; max-height: 400px; overflow-y: auto;"></div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="document.getElementById('reportOverlay').classList.remove('show')">Закрыть</button>
+      <button class="btn btn-primary" id="generateReportBtn">Сформировать</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
